@@ -1,4 +1,4 @@
-import { TokenType } from '../entities/token.entity';
+export type TokenType = 'Bearer';
 
 export interface TokenResponse {
   access_token: string;

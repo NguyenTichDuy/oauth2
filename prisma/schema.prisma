@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id           String   @id
+  clientId     String   @unique
+  clientSecret String
+  name         String
+  description  String?
+  grants       String // Stored as JSON
+  redirectUris String // Stored as JSON
+  scope        String? // Stored as JSON
+  trusted      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tokens       Token[]
+}
+
+model User {
+  id        String   @id
+  username  String   @unique
+  email     String?
+  password  String
+  scope     String? // Stored as JSON
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tokens    Token[]
+}
+
+model Token {
+  id           String    @id
+  accessToken  String    @unique
+  tokenType    String
+  expiresIn    Int
+  refreshToken String?   @unique
+  scope        String? // Stored as JSON
+  userId       String?
+  clientId     String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  user         User?     @relation(fields: [userId], references: [id])
+  client       Client    @relation(fields: [clientId], references: [id])
+}
+
+model Scope {
+  id          String   @id
+  name        String   @unique
+  description String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+} 

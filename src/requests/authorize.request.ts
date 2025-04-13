@@ -1,33 +1,34 @@
-export interface AuthorizeRequest {
-  response_type: 'code' | 'token';
-  client_id: string;
-  redirect_uri?: string;
-  scope?: string;
-  state?: string;
-  code_challenge?: string;
-  code_challenge_method?: 'plain' | 'S256';
-} 
+import { z } from 'zod';
 
-export function validateAuthorizeRequest(request: AuthorizeRequest): boolean {
-  // Check required fields
-  if (!request.response_type || !request.client_id) {
-    return false;
-  }
+// Define the schema with Zod
+export const AuthorizeRequestSchema = z.object({
+  response_type: z.enum(['code', 'token']),
+  client_id: z.string().min(1),
+  redirect_uri: z.string().url().optional(),
+  scope: z.string().optional(),
+  state: z.string().optional(),
+  code_challenge: z.string().optional(),
+  code_challenge_method: z.enum(['plain', 'S256']).optional(),
+}).refine(data => {
+  // If code_challenge is provided, code_challenge_method is required
+  return !(data.code_challenge && !data.code_challenge_method);
+}, {
+  message: "code_challenge_method is required when code_challenge is provided",
+  path: ["code_challenge_method"]
+});
 
-  // Validate response_type
-  if (request.response_type !== 'code' && request.response_type !== 'token') {
-    return false;
-  }
+// Type inferred from the schema
+export type AuthorizeRequest = z.infer<typeof AuthorizeRequestSchema>;
 
-  // Validate code challenge if provided
-  if (request.code_challenge) {
-    if (!request.code_challenge_method) {
-      return false;
-    }
-    if (request.code_challenge_method !== 'plain' && request.code_challenge_method !== 'S256') {
-      return false;
-    }
-  }
+// Validation function
+export function validateAuthorizeRequest(request: unknown): boolean {
+  const result = AuthorizeRequestSchema.safeParse(request);
+  return result.success;
+}
 
-  return true;
+// Get validation errors (useful for error messages)
+export function getAuthorizeRequestErrors(request: unknown): string[] {
+  const result = AuthorizeRequestSchema.safeParse(request);
+  if (result.success) return [];
+  return result.error.errors.map(error => `${error.path.join('.')}: ${error.message}`);
 }

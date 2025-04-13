@@ -1,40 +1,25 @@
 import express from 'express';
 import bodyParser from 'body-parser';
-import { createServer as createViteServer } from 'vite';
 import { jsonMiddleware, errorHandler } from './middleware';
 import { createRouter } from './routes';
 
-export interface ServerConfig {
-  port: number;
-}
+const app = express();
 
-export const createApp = async (config: ServerConfig) => {
-  const app = express();
+// Middleware
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(jsonMiddleware);
 
-  const vite = await createViteServer({
-    server: { middlewareMode: true },
-    appType: 'custom'
-  });
+// Routes
+app.use(createRouter());
 
-  // Middleware
-  app.use(bodyParser.json());
-  app.use(bodyParser.urlencoded({ extended: true }));
-  app.use(jsonMiddleware);
+// Error handling
+app.use(errorHandler);
 
-  app.use(vite.middlewares)
+// Export the app function for vite-plugin-node
+export default (req: express.Request, res: express.Response) => {
+  app(req, res);
+};
 
-  // Routes
-  app.use(createRouter());
-
-  // Error handling
-  app.use(errorHandler);
-
-  return {
-    start: () => {
-      app.listen(config.port, () => {
-        console.log(`OAuth2 server listening on port ${config.port}`);
-      });
-    },
-    getApp: () => app
-  };
-}; 
+// Also export the app for direct use
+export { app }; 

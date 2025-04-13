@@ -9,10 +9,10 @@ export default defineConfig({
     exclude: ['fsevents']
   },
   plugins: [
-    ...VitePluginNode({
+    VitePluginNode({
       adapter: 'express',
-      appPath: './src/index.ts',
-      exportName: 'app',
+      appPath: './src/app.ts',
+      exportName: 'default',
       tsCompiler: 'esbuild'
     })
   ]

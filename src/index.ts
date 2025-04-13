@@ -1,11 +1,7 @@
-import { createApp } from './app';
+import { app } from './app';
 
-const app = createApp({ port: 3000 });
+const PORT = process.env.PORT || 3000;
 
-// Export app instance
-export default app;
-
-// Allow direct execution
-if (require.main === module) {
-  app.then(server => server.start());
-}
+app.listen(PORT, () => {
+  console.log(`OAuth2 server listening on port ${PORT}`);
+});
