@@ -1,39 +1,73 @@
 import prisma from '../database/db.service';
 import crypto from 'crypto';
 
-export const getClient = async (clientId: string) => {
-  return prisma.client.findUnique({
-    where: { clientId }
-  });
-};
+export interface CreateClientData {
+  name: string;
+  description?: string;
+  redirectUris: string[];
+  grants?: string[];
+  scope?: string[];
+  trusted?: boolean;
+}
 
-export const validateClient = async (clientId: string, clientSecret: string) => {
+export const getClient = async (clientId: string) => {
   const client = await prisma.client.findUnique({
     where: { clientId }
   });
-  
-  if (!client || client.clientSecret !== clientSecret) {
-    return false;
-  }
-  
-  return true;
+
+  if (!client) return null;
+
+  return {
+    ...client,
+    redirectUris: JSON.parse(client.redirectUris),
+    grants: JSON.parse(client.grants),
+    scope: client.scope ? JSON.parse(client.scope) : undefined,
+  };
 };
 
-export const createClient = async (name: string, redirectUris: string[]) => {
+export const validateClient = async (clientId: string, clientSecret?: string) => {
+  const client = await prisma.client.findUnique({
+    where: { clientId }
+  });
+
+  if (!client) return false;
+
+  if (clientSecret && client.clientSecret !== clientSecret) {
+    return false;
+  }
+
+  return {
+    ...client,
+    redirectUris: JSON.parse(client.redirectUris),
+    grants: JSON.parse(client.grants),
+    scope: client.scope ? JSON.parse(client.scope) : undefined,
+  };
+};
+
+export const createClient = async (data: CreateClientData) => {
   const clientId = generateClientId();
   const clientSecret = generateClientSecret();
-  
-  return prisma.client.create({
+
+  const client = await prisma.client.create({
     data: {
       id: crypto.randomUUID(),
       clientId,
       clientSecret,
-      name,
-      redirectUris: JSON.stringify(redirectUris),
-      grants: JSON.stringify(['authorization_code', 'client_credentials', 'refresh_token']),
-      trusted: false
+      name: data.name,
+      description: data.description,
+      redirectUris: JSON.stringify(data.redirectUris),
+      grants: JSON.stringify(data.grants || ['authorization_code', 'client_credentials', 'refresh_token']),
+      scope: data.scope ? JSON.stringify(data.scope) : null,
+      trusted: data.trusted || false
     }
   });
+
+  return {
+    ...client,
+    redirectUris: JSON.parse(client.redirectUris),
+    grants: JSON.parse(client.grants),
+    scope: client.scope ? JSON.parse(client.scope) : undefined,
+  };
 };
 
 const generateClientId = () => crypto.randomBytes(16).toString('hex');
