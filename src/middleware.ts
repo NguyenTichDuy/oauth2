@@ -2,15 +2,12 @@ import { Request, Response, NextFunction } from 'express';
 import { TokenErrorResponse } from './responses/token.response';
 
 export const jsonMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  if (req.is('application/json')) {
-    console.log('true', req);
-    
+  if (req.is('application/json') || req.is('application/x-www-form-urlencoded')) {
     next();
   } else {
-    console.log('true error');
     const error: TokenErrorResponse = {
       error: 'invalid_request',
-      error_description: 'Content-Type must be application/json'
+      error_description: 'Content-Type must be application/json or application/x-www-form-urlencoded'
     };
     res.status(400).json(error);
   }

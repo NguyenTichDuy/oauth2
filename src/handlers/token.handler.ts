@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { TokenRequest } from '../requests/token.request';
 import { TokenErrorResponse } from '../responses/token.response';
 import { validateClient } from '../services/client.service';
-import { createAccessToken } from '../services/token.service';
+import { createAccessToken, refreshAccessToken } from '../services/token.service';
 import { exchangeAuthorizationCode } from '../services/auth.service';
 
 export const handleToken = async (req: Request, res: Response) => {
@@ -70,11 +70,34 @@ export const handleToken = async (req: Request, res: Response) => {
         return res.json(token);
       }
 
-      case 'refresh_token':
+      case 'refresh_token': {
+        if (!request.refresh_token) {
+          return res.status(400).json({
+            error: 'invalid_request',
+            error_description: 'refresh_token is required'
+          });
+        }
+
+        const token = await refreshAccessToken(
+          request.refresh_token,
+          request.client_id,
+          request.scope
+        );
+
+        if (!token) {
+          return res.status(400).json({
+            error: 'invalid_grant',
+            error_description: 'Invalid refresh token'
+          });
+        }
+
+        return res.json(token);
+      }
+
       case 'password':
         return res.status(501).json({
           error: 'unsupported_grant_type',
-          error_description: `The ${request.grant_type} grant type is not supported yet`
+          error_description: 'The password grant type is not supported yet'
         });
 
       default:
