@@ -34,6 +34,19 @@ model User {
   tokens    Token[]
 }
 
+model AuthorizationCode {
+  id                 String    @id @default(cuid())
+  code               String    @unique
+  clientId           String
+  redirectUri        String?
+  userId             String?
+  scope              String?
+  codeChallenge      String?
+  codeChallengeMethod String?
+  expiresAt          DateTime
+  createdAt          DateTime  @default(now())
+}
+
 model Token {
   id           String    @id
   accessToken  String    @unique
@@ -47,6 +60,15 @@ model Token {
   expiresAt    DateTime
   user         User?     @relation(fields: [userId], references: [id])
   client       Client    @relation(fields: [clientId], references: [id])
+}
+
+model Scope {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Scope {
